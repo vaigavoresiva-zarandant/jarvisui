@@ -1,0 +1,51 @@
+services:
+  hermes:
+    build:
+      context: .
+    image: hermes-agent
+    container_name: hermes
+    restart: unless-stopped
+    command: ["gateway", "run"]
+    ports:
+      - "8642:8642"
+      - "9119:9119"
+    volumes:
+      - /data/hermes/data:/opt/data
+    environment:
+      - HERMES_UID=10000
+      - HERMES_GID=10000
+      - HERMES_DASHBOARD=1
+      - HERMES_DASHBOARD_HOST=0.0.0.0
+      - HERMES_DASHBOARD_BASIC_AUTH_USERNAME=${HERMES_DASHBOARD_BASIC_AUTH_USERNAME}
+      - HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=${HERMES_DASHBOARD_BASIC_AUTH_PASSWORD}
+      - API_SERVER_ENABLED=true
+      - API_SERVER_HOST=0.0.0.0
+      - API_SERVER_KEY=${API_SERVER_KEY}
+      - GATEWAY_ALLOW_ALL_USERS=true
+    shm_size: 1g
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8642/health"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 120s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.hermes-dashboard.rule=Host(`jarvis.vaigavoresivai.com`)"
+      - "traefik.http.routers.hermes-dashboard.entryPoints=http,https"
+      - "traefik.http.routers.hermes-dashboard.tls=true"
+      - "traefik.http.routers.hermes-dashboard.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.hermes-dashboard.service=hermes-dashboard"
+      - "traefik.http.services.hermes-dashboard.loadBalancer.server.port=9119"
+      - "traefik.http.routers.hermes-api.rule=Host(`api.jarvis.vaigavoresivai.com`)"
+      - "traefik.http.routers.hermes-api.entryPoints=http,https"
+      - "traefik.http.routers.hermes-api.tls=true"
+      - "traefik.http.routers.hermes-api.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.hermes-api.service=hermes-api"
+      - "traefik.http.services.hermes-api.loadBalancer.server.port=8642"
+    networks:
+      - coolify
+
+networks:
+  coolify:
+    external: true
